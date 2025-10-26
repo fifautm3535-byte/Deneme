@@ -1,0 +1,119 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎲 Ekip Karıştırıcı + PWA</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#00c6ff">
+<style>
+body { font-family:'Poppins',Arial,sans-serif; margin:0; padding:20px;
+       background: linear-gradient(135deg,#00c6ff,#0072ff); color:white;
+       display:flex; height:100vh; overflow:hidden;}
+#sol { width:130px; display:flex; flex-direction:column; justify-content:flex-start;}
+.sira-kutu { background: rgba(255,255,255,0.95); color:#333; border-radius:10px;
+             padding:12px; margin-bottom:10px; height:45px; display:flex;
+             align-items:center; justify-content:center; font-weight:bold;
+             font-size:16px; user-select:none; cursor:pointer;}
+#sag { flex:1; display:flex; flex-direction:column; align-items:center;
+       justify-content:flex-start; position: relative; padding-top:50px;}
+button { font-size:18px; padding:12px 25px; margin-top:320px;
+         background-color:#ffcc00; color:#333; border:none; border-radius:10px;
+         cursor:pointer; box-shadow:0 5px 15px rgba(0,0,0,0.3);}
+button:hover { background-color:#ffd633; transform:scale(1.05);}
+#secili { background: rgba(255,255,255,0.95); color:#333; border-radius:10px;
+          padding:15px 20px; font-size:20px; min-width:200px; min-height:50px;
+          display:flex; align-items:center; justify-content:center; margin-top:10px;
+          user-select:none;}
+#kamera { position:absolute; top:10px; right:10px; width:150px; height:300px;
+          border:3px solid #fff; border-radius:10px; background:#000; overflow:hidden;}
+#kamera video { width:100%; height:100%; object-fit:cover; border-radius:10px;}
+</style>
+</head>
+<body>
+
+<div id="sol">
+  <div class="sira-kutu" data-index="0">1</div>
+  <div class="sira-kutu" data-index="1">2</div>
+  <div class="sira-kutu" data-index="2">3</div>
+  <div class="sira-kutu" data-index="3">4</div>
+  <div class="sira-kutu" data-index="4">5</div>
+  <div class="sira-kutu" data-index="5">6</div>
+  <div class="sira-kutu" data-index="6">7</div>
+  <div class="sira-kutu" data-index="7">8</div>
+  <div class="sira-kutu" data-index="8">9</div>
+  <div class="sira-kutu" data-index="9">10</div>
+  <div class="sira-kutu" data-index="10">11</div>
+</div>
+
+<div id="sag">
+  <button id="karistirBtn">Karıştır 🎲</button>
+  <div id="secili">İsim burada görünecek</div>
+  <div id="kamera"><video autoplay muted playsinline></video></div>
+</div>
+
+<script>
+// PWA install prompt (opsiyonel)
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+});
+
+const isimler = ["Sinan 😡","Ali 😂","Burak 🐍","Volkan 🗺️","Sedat 👨‍🏫","Semih 🪂","Halil 🤓","Kadir 💪","Emir 😎","Begüm 🌸","Tahir 🤪"];
+let kalanIsimler = [...isimler];
+const seciliDiv = document.getElementById("secili");
+const btn = document.getElementById("karistirBtn");
+const siraKutular = document.querySelectorAll(".sira-kutu");
+
+// Karıştır
+btn.addEventListener("click", ()=>{
+  if(kalanIsimler.length===0){ alert("Tüm isimler seçildi!"); return; }
+  let hız=50, tur=0, secilen;
+  const interval=setInterval(()=>{
+    secilen = kalanIsimler[Math.floor(Math.random()*kalanIsimler.length)];
+    seciliDiv.textContent = secilen;
+    tur++;
+    if(tur>10) hız+=20;
+    if(hız>=400){ clearInterval(interval); }
+  }, hız);
+});
+
+// Sıralamaya ekleme
+siraKutular.forEach(kutu=>{
+  kutu.addEventListener("click", ()=>{
+    const seciliIsim = seciliDiv.textContent;
+    if(seciliIsim === "İsim burada görünecek") return;
+    if(!isimler.includes(kutu.textContent)){
+      kutu.textContent = seciliIsim;
+      kalanIsimler = kalanIsimler.filter(x=>x!==seciliIsim);
+      seciliDiv.textContent = "İsim burada görünecek";
+    }
+  });
+});
+
+// Ön kamera ve video kaydı
+navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: true })
+  .then(stream => {
+    const video = document.querySelector('#kamera video');
+    video.srcObject = stream;
+    const mediaRecorder = new MediaRecorder(stream);
+    let chunks = [];
+    mediaRecorder.ondataavailable = e => chunks.push(e.data);
+    mediaRecorder.onstop = e => {
+      const blob = new Blob(chunks, { type: 'video/webm' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'video_kayit.webm';
+      a.click();
+      chunks = [];
+    };
+    mediaRecorder.start();
+    setTimeout(()=>{ mediaRecorder.stop(); }, 30000); // 30 saniye kaydı
+  })
+  .catch(err => console.error("Kamera açılamadı:", err));
+</script>
+
+</body>
+</html>
